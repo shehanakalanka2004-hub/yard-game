@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Colombo Logistics Yard</title>
+<style>
+body{margin:0;overflow:hidden;font-family:sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#task{position:fixed;top:8px;left:8px;right:8px;background:#123a7a;color:#fff;padding:8px 12px;border-radius:8px}
+#box{position:fixed;left:8px;right:8px;bottom:8px;background:#fff;color:#111;padding:12px;border-radius:10px;display:none;box-shadow:0 2px 12px #0008;z-index:2}
+#box img{height:64px;float:left;margin-right:10px;border-radius:8px}
+#box button,#act{display:block;width:100%;margin-top:8px;padding:10px;font-size:15px}
+#pad{position:fixed;left:12px;bottom:12px;display:grid;grid-template-columns:repeat(3,54px);gap:4px}
+#pad button{height:54px;font-size:20px}
+#act{position:fixed;right:12px;bottom:40px;width:110px;display:none}
+</style></head><body>
+<div id="task"></div><div id="box"></div><button id="act"></button>
+<div id="pad"><i></i><button data-k="w">▲</button><i></i><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ===== EDIT YOUR GAME HERE =====
+// photo: upload a picture next to index.html and write its file name, e.g. "nuwan.jpg"
+const NUWAN={name:"Nuwan",photo:"",color:0x1f4e9c};
+const INTERVIEW=[
+ ["Good morning! Why do you want to work at our yard?",["I'm ready to learn.","I need a job.","I heard the tea is good."]],
+ ["This is a 24-hour job. Can you handle night duty?",["Yes, sir.","I'll try."]],
+ ["You will check documents, serve drivers at the counter and give papers to container drivers. Welcome to the team!",["Thank you!"]]
+];
+const WORKERS=[
+ {name:"Co-worker 1",photo:"",color:0x2e7d32,x:15,z:3,line:"Here's a riddle!",q:"What has keys but opens no doors?",a:["A keyboard","A guard","A container"]},
+ {name:"Co-worker 2",photo:"",color:0x8e24aa,x:19,z:4,line:"(looking at phone) Listen to this...",q:"What gets wetter the more it dries?",a:["A towel","Rain","Tea"]}
+]; // the FIRST answer in "a" is the correct one
+const DOCS=[ // made-up examples: paper number vs truck number
+ ["ABCU1234567","ABCU1234567"],["XYZU7654321","XYZU7654312"],["DEMU1112223","DEMU1112223"]
+];
+// ===============================
+const R=new THREE.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);document.body.appendChild(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x9fc7e8);
+const C=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,300);
+const sun=new THREE.HemisphereLight(0xffffff,0x555555,.95);S.add(sun);
+onresize=()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()};
+const walls=[];
+function box(x,z,w,d,h,color,solid,y=0,p=S){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));m.position.set(x,y+h/2,z);p.add(m);if(solid)walls.push([x-w/2,x+w/2,z-d/2,z+d/2]);return m}
+function label(text,x,y,z,s=6){const c=document.createElement("canvas");c.width=512;c.height=96;const g=c.getContext("2d");g.fillStyle="#123a7a";g.fillRect(0,0,512,96);g.fillStyle="#fff";g.font="bold 44px sans-serif";g.textAlign="center";g.fillText(text,256,63,500);const p=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));p.scale.set(s,s*.19,1);p.position.set(x,y,z);S.add(p)}
+function wall(x1,x2,z1,z2,color=0xe8e6e0,h=1.8){box((x1+x2)/2,(z1+z2)/2,Math.max(x2-x1,.3),Math.max(z2-z1,.3),h,color,true)}
+
+box(0,8,100,80,.1,0x777774,false,-.1);
+// boundary and gate
+wall(-42,46,-22.3,-22,0xbbbbbb);wall(46,46.3,-22,38,0xbbbbbb);wall(-42,-41.7,-22,-18,0x333333,3);wall(-42,-41.7,-10,-4,0xbbbbbb);wall(-42,-18,-4.3,-4,0xbbbbbb);wall(-18,-17.7,-4,8,0xbbbbbb);
+label("GATE",-42,4,-14);
+// barrier
+box(-3,-11,1,1,1.3,0xcc2222,true);box(-3,-15,.3,7,.3,0xffffff,false,1.2);
+// guard, store, QC rooms
+[[-9.5,0,-9,-2.5,"GUARD ROOM",0xd9c9a3],[-10,3.5,-2,6,"STORE ROOM",0xc9b8a0],[3.6,9.8,-4,6,"QC ROOM",0xb9c4cc]].forEach(([a,b,c,d,n,col])=>{box((a+b)/2,(c+d)/2,b-a,d-c,2.8,col,true);label(n,(a+b)/2,3.6,(c+d)/2,5)});
+// warehouse
+box(11.5,24,27,35,.15,0xa8a29a,false);wall(-2,25,41,41.3,0x8899aa,3);wall(-2,-1.7,7,41,0x8899aa,3);label("WAREHOUSE",11,4,24,10);
+// path
+box(5,-6,12,1.4,.05,0xc9bfae,false);box(16,-5.2,12,1.4,.05,0xc9bfae,false);
+// office: floor, walls, blue door gap, counter window gap
+box(17.5,1.5,15,11,.12,0x9a8f7a,false);
+wall(10,12.5,-4,-4);wall(12.5,20,-4,-4);wall(23,25,-4,-4);wall(10,10.3,-4,7);wall(25,25.3,-4,7);wall(10,25,7,7.3);
+box(20,-4,.3,.3,2.8,0x1b3f9e,false);box(23,-4,.3,.3,2.8,0x1b3f9e,false);label("COLOMBO LOGISTICS - OFFICE",17.5,4,-4,9);
+// glass door (pushed open)
+const glass=m=>{m.material=new THREE.MeshLambertMaterial({color:0xbfe6f5,transparent:true,opacity:.35})};
+glass(box(20,-4.8,.12,1.5,2.5,0,false));box(20,-5.55,.2,.2,2.6,0x1b3f9e,false);box(20,-4.8,.2,.25,.7,0x1b3f9e,false,.9);box(21.5,-4,3.2,.3,.25,0x1b3f9e,false,2.7);
+// counter: wooden desk, glass in front of the chair, monitor
+box(21.5,-1.5,7,.8,1,0x8a4b25,true);glass(box(21.5,-1.85,7,.08,1.2,0,false,1));
+[18,20.3,22.7,25].forEach(x=>box(x,-1.85,.1,.12,1.25,0xcccccc,false,1));
+box(21.5,-1.35,.9,.12,.55,0x111111,false,1);box(21.5,-1.28,.75,.02,.42,0x3355ee,false,1.06);
+box(20.3,-1.4,.7,.5,.15,0xf5f5f0,false,1);
+box(21.5,-.3,.8,.8,.5,0x1a1a1a,false);box(21.5,.1,.8,.14,1,0x1a1a1a,false,.5);
+function desk(x,z){box(x,z,2.4,1.1,.85,0xb5773c,true);box(x-.3,z,.9,.12,.6,0x111111,false,.95);box(x-.3,z+.08,.75,.02,.45,0x3355ee,false,1.02);box(x+.7,z,.6,.5,.2,0xf5f5f0,false,.85);box(x,z+1,.7,.7,.5,0x1a1a1a,false);box(x,z+1.35,.7,.12,.8,0x1a1a1a,false,.5)}
+desk(13,0);desk(16.5,0);desk(22,3);
+box(24.2,0,1,1.2,1.5,0x333333,true);                 // copier
+box(11,4.5,1,2.4,1.3,0x9c4a2a,true);box(11,4.5,.9,2,.6,0xbbbbbb,false,1.3); // cabinet and old files
+for(let i=0;i<5;i++)box(23.6+(i%2)*.2,5.8,1.2,.9,.22,0xf4f4f4,false,i*.23); // paper bundles
+box(17,6.8,1.8,.1,1,0x222255,false,1.4);box(12,6.8,1.6,.3,.5,0xddd6c0,false,1.9); // TV and AC
+// yard: steps, Kalmar, containers, trucks
+for(let i=0;i<6;i++)box(26+i*.5,1,.5,2,3-i*.5,0x666666,true);
+box(35,-14,6,3.5,2,0xf0b000,true);box(34,-14,2,2,1.8,0x335566,false,2);box(40,-14,9,.7,.7,0xf0b000,false,3);
+[[36,9,0xb03a2e],[36,12,0x2471a3],[42,10,0x1e8449]].forEach(([x,z,c])=>box(x,z,6,2.5,2.7,c,true));
+[18,25,32].forEach(z=>{box(31,z,2.2,2.4,2.4,0xeeeeee,true);box(35.5,z,6,2.4,1,0x444444,true);box(35.5,z,6,2.4,2,0x7d3c98,false,1)});
+
+function person(color,x,z,name){const g=new THREE.Group();box(0,0,.7,.45,.9,color,false,.5,g);box(-.18,0,.25,.3,.5,0x222222,false,0,g);box(.18,0,.25,.3,.5,0x222222,false,0,g);box(0,0,.5,.5,.5,0xb07a52,false,1.4,g);box(0,0,.54,.54,.14,0x111111,false,1.88,g);g.position.set(x,0,z);S.add(g);if(name)label(name,x,2.6,z,2.4);return g}
+const me=person(0xffffff,-36,-14);
+const npcs=[{...NUWAN,x:12,z:2,t:"boss"},...WORKERS.map(w=>({...w,t:"mate"})),{name:"Driver",color:0xe67e22,x:21.5,z:-2.7,t:"driver"}];
+npcs.forEach(n=>person(n.color,n.x,n.z,n.name));
+npcs.push({name:"Counter chair",x:21.5,z:-.3,t:"chair"});
+
+let hired=false,score=0,doc=0,open=false,near=null;const solved=new Set();
+const $=id=>document.getElementById(id);
+function task(){$("task").textContent=hired?`Work: check drivers' papers and answer riddles. Score: ${score}`:"Go through the gate to the office and meet "+NUWAN.name+"."}
+function say(n,text,opts){open=true;const b=$("box");b.innerHTML="";b.style.display="block";if(n.photo){const i=new Image();i.src=n.photo;b.appendChild(i)}const p=document.createElement("div");p.innerHTML="<b>"+n.name+"</b><br>"+text;b.appendChild(p);opts.forEach(([t,f])=>{const u=document.createElement("button");u.textContent=t;u.onclick=()=>{close();f&&f();task()};b.appendChild(u)});$("act").style.display="none"}
+function close(){open=false;$("box").style.display="none"}
+function interview(n,i){const[q,a]=INTERVIEW[i];say(n,q,a.map(t=>[t,()=>i+1<INTERVIEW.length?interview(n,i+1):hired=true]))}
+function talk(){if(!near||open)return;let n=near;
+ if(hired&&n.t=="chair")return say(n,"You are at your counter.",[["Check the driver's paper",()=>{near=npcs.find(v=>v.t=="driver");talk()}],["Night shift: sleep on the chair",()=>sleep(0)],["Cancel"]]);
+ if(n.t=="boss")return hired?say(n,"Keep up the good work!",[["OK"]]):interview(n,0);
+ if(!hired)return say(n,"Meet "+NUWAN.name+" first.",[["OK"]]);
+ if(n.t=="mate"){if(solved.has(n.name))return say(n,"You got mine already!",[["OK"]]);
+  return say(n,n.line+"<br>"+n.q,n.a.map((t,i)=>[t,()=>{if(i==0){solved.add(n.name);score+=10;say(n,"Correct!",[["OK"]])}else say(n,"Wrong, try again later.",[["OK"]])}]).sort(()=>Math.random()-.5))}
+ if(doc>=DOCS.length)return say(n,"No more papers today. Thank you!",[["OK"]]);
+ const[p,t]=DOCS[doc],check=ok=>()=>{const right=ok==(p==t);score+=right?10:-5;doc++;say(n,right?"Correct decision!":"Oh no, check the numbers again next time.",[["OK"]])};
+ say(n,`Here is my document.<br>Paper: <b>${p}</b><br>On container: <b>${t}</b>`,[["Approve",check(true)],["Reject",check(false)]])}
+
+// midnight: sleep, wake up, hand the right paper to each driver
+const NIGHT=[["LX-1234","LX-1243","LX-4321"],["CAB-5678","CAB-5687","CAD-5678"],["WP-9012","WP-9021","WB-9012"]];
+function sleep(i){open=true;me.position.set(21.5,0,-.3);me.rotation.y=Math.PI;S.background.set(0x0b1030);sun.intensity=.35;
+ if(i>=NIGHT.length){S.background.set(0x9fc7e8);sun.intensity=.95;return say({name:"Morning"},"Your 24-hour shift is over. Well done! Score: "+score,[["OK"]])}
+ const b=$("box");b.style.display="block";b.innerHTML="Zzz... 😴";$("act").style.display="none";
+ setTimeout(()=>{const v=NIGHT[i];say({name:"Driver"},"Knock knock! Wake up! My vehicle is <b>"+v[0]+"</b>. Where is my paper?",v.map((t,k)=>["Paper for "+t,()=>{score+=k?-5:10;sleep(i+1)}]).sort(()=>Math.random()-.5))},2500)}
+
+const keys={};
+onkeydown=e=>{const k=e.key.toLowerCase().replace("arrowup","w").replace("arrowdown","s").replace("arrowleft","a").replace("arrowright","d");keys[k]=1;if(k=="e")talk()};
+onkeyup=e=>{const k=e.key.toLowerCase().replace("arrowup","w").replace("arrowdown","s").replace("arrowleft","a").replace("arrowright","d");keys[k]=0};
+document.querySelectorAll("#pad button").forEach(b=>{b.onpointerdown=()=>keys[b.dataset.k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[b.dataset.k]=0});
+$("act").onclick=talk;
+const hit=(x,z)=>walls.some(([a,b,c,d])=>x>a-.35&&x<b+.35&&z>c-.35&&z<d+.35);
+let last=0;
+function loop(t){const dt=Math.min((t-last)/1000,.05);last=t;
+ $("pad").style.display=open?"none":"grid";
+ if(!open){let dx=(keys.d?1:0)-(keys.a?1:0),dz=(keys.s?1:0)-(keys.w?1:0);const l=Math.hypot(dx,dz);
+  if(l){dx*=8*dt/l;dz*=8*dt/l;const p=me.position;if(!hit(p.x+dx,p.z))p.x+=dx;if(!hit(p.x,p.z+dz))p.z+=dz;me.rotation.y=Math.atan2(dx,dz)}
+  const d=n=>Math.hypot(n.x-me.position.x,n.z-me.position.z);near=npcs.filter(n=>d(n)<2.4).sort((a,b)=>d(a)-d(b))[0]||null;
+  $("act").style.display=near?"block":"none";if(near)$("act").textContent="Talk (E)"}
+ C.position.set(me.position.x,me.position.y+14,me.position.z+11);C.lookAt(me.position.x,0,me.position.z);
+ R.render(S,C);requestAnimationFrame(loop)}
+task();requestAnimationFrame(loop);
+</script></body></html>
